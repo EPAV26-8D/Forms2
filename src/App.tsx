@@ -1,7 +1,7 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { FileUpload } from './components/FileUpload'
 import { ProductGrid } from './components/ProductGrid'
-import { extractProductsFromC26 } from './utils/excelParser'
+import { extractProductFromModelo } from './utils/excelParser'
 import { fetchProducts } from './services/swiftApi'
 import type { SwiftProduct } from './services/swiftApi'
 
@@ -11,8 +11,12 @@ export default function App() {
   const [state, setState] = useState<AppState>('idle')
   const [products, setProducts] = useState<SwiftProduct[]>([])
   const [error, setError] = useState<string | null>(null)
-  const [productCount, setProductCount] = useState(0)
   const [fileName, setFileName] = useState<string | null>(null)
+  const [isDark, setIsDark] = useState(false)
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light')
+  }, [isDark])
 
   const handleFile = useCallback(async (file: File) => {
     setError(null)
@@ -20,23 +24,19 @@ export default function App() {
     setFileName(file.name)
     setState('parsing')
 
-    let productNames: string[]
+    let productName: string
     try {
-      productNames = await extractProductsFromC26(file)
-      if (productNames.length === 0) {
-        throw new Error('A lista de produtos da célula C26 está vazia.')
-      }
+      productName = await extractProductFromModelo(file)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao ler o arquivo Excel.')
       setState('error')
       return
     }
 
-    setProductCount(productNames.length)
     setState('fetching')
 
     try {
-      const results = await fetchProducts(productNames)
+      const results = await fetchProducts([productName])
       setProducts(results)
       setState('done')
     } catch {
@@ -50,7 +50,6 @@ export default function App() {
     setProducts([])
     setError(null)
     setFileName(null)
-    setProductCount(0)
   }
 
   const isLoading = state === 'parsing' || state === 'fetching'
@@ -80,16 +79,33 @@ export default function App() {
             <span className="header-brand-name">Swift Catálogo</span>
           </div>
 
-          {state !== 'idle' && (
-            <div className="header-actions">
-              {fileName && (
-                <span className="header-filename">{fileName}</span>
-              )}
+          <div className="header-actions">
+            {fileName && state !== 'idle' && (
+              <span className="header-filename">{fileName}</span>
+            )}
+            {state !== 'idle' && (
               <button className="btn-ghost" onClick={reset}>
                 Nova busca
               </button>
-            </div>
-          )}
+            )}
+            <button
+              className="btn-ghost theme-toggle"
+              onClick={() => setIsDark((d) => !d)}
+              aria-label={isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
+              title={isDark ? 'Modo claro' : 'Modo escuro'}
+            >
+              {isDark ? (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <circle cx="12" cy="12" r="5" stroke="currentColor" strokeWidth="2"/>
+                  <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+                </svg>
+              ) : (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              )}
+            </button>
+          </div>
         </div>
       </header>
 
@@ -119,15 +135,13 @@ export default function App() {
             {state === 'fetching' && (
               <div className="fetch-status glass-panel">
                 <div className="spinner small" />
-                <span>
-                  Buscando {productCount} produto{productCount !== 1 ? 's' : ''} no swift.com.br...
-                </span>
+                <span>Buscando produto no swift.com.br...</span>
               </div>
             )}
             <ProductGrid
               products={products}
               loading={state === 'fetching'}
-              skeletonCount={productCount || 6}
+              skeletonCount={1}
             />
           </>
         )}
