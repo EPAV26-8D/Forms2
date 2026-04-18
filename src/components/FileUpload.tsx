@@ -85,7 +85,7 @@ export function FileUpload({ onFile, loading }: FileUploadProps) {
         {loading ? (
           <div className="upload-loading">
             <div className="spinner" />
-            <span>Lendo validação da célula C26...</span>
+            <span>Lendo produto da planilha MODELO...</span>
           </div>
         ) : (
           <>
@@ -106,13 +106,13 @@ export function FileUpload({ onFile, loading }: FileUploadProps) {
             <p className="upload-cta">
               <strong>Clique para selecionar</strong> ou arraste o arquivo aqui
             </p>
-            <p className="upload-hint">Planilha Excel com validação de dados na célula C26 · .xlsx</p>
+            <p className="upload-hint">Planilha MODELO com produto na célula C26 · .xlsx</p>
           </>
         )}
       </div>
 
       <p className="upload-note">
-        A lista de produtos é lida automaticamente da validação de dados da célula C26
+        O produto é lido automaticamente das células C26-C35 da planilha MODELO
       </p>
     </div>
   )
